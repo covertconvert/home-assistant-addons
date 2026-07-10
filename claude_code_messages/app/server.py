@@ -45,6 +45,7 @@ from settings import add_webfetch_domain
 from settings import load as load_settings
 from settings import public_view as settings_public_view
 from settings import save as save_settings
+from settings import write_mcp_config_if_enabled
 
 UPLOAD_DIR = Path("/data/uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -306,7 +307,11 @@ async def update_settings(body: SettingsBody) -> dict[str, Any]:
         ]
     if body.destructive_entity_threshold is not None:
         new["destructive_entity_threshold"] = max(1, body.destructive_entity_threshold)
+    token_changed = bool(new.get("ha_token")) and new.get("ha_token") != cur.get("ha_token")
     save_settings(new)
+    write_mcp_config_if_enabled()
+    if token_changed:
+        await asyncio.gather(*(sess.stop() for sess in manager.sessions.values()))
     retention = new.get("log_retention_days", 90)
     if retention:
         asyncio.create_task(asyncio.to_thread(audit_trim, retention))
