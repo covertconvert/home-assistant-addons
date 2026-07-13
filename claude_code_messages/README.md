@@ -1,5 +1,9 @@
 # Claude Code Messages
 
+> ⚠️ **This addon has been renamed to Messuage HQ and is no longer updated.**
+>
+> **To migrate:** uninstall Claude Code Messages, then find and install **Messuage HQ** from this same repository. Your conversations are safe and will carry over. See [MIGRATION.md](../messuage_hq/MIGRATION.md) for the full step-by-step guide.
+
 A graphical chat interface for the [Claude Code](https://docs.claude.com/en/docs/claude-code) CLI, designed for the Home Assistant companion app. Talk to Claude from your phone with a real messaging UI — not a webterminal.
 
 ![icon](logo.png)

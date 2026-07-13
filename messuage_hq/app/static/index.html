@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Messuage HQ</title>
+<link rel="stylesheet" href="static/styles.css">
+</head>
+<body>
+<div id="auth-screen" hidden>
+  <div class="auth-card">
+    <h2>Sign in to Claude</h2>
+    <p class="auth-step" id="auth-step-1">
+      Tap below to start. We'll open a sign-in page on anthropic.com.
+      <button id="auth-start">Start sign in</button>
+    </p>
+    <p class="auth-step" id="auth-step-2" hidden>
+      Open this link, sign in, and copy the code shown:<br>
+      <a id="auth-link" target="_blank" rel="noopener"></a><br>
+      <input id="auth-code" type="text" inputmode="text" autocomplete="off" placeholder="Paste code here">
+      <button id="auth-submit">Finish</button>
+    </p>
+    <p class="auth-step" id="auth-step-manual">
+      Or paste an existing token (run <code>claude setup-token</code> in any terminal):<br>
+      <input id="auth-token" type="text" inputmode="text" autocomplete="off" placeholder="sk-ant-oat01-…">
+      <button id="auth-token-submit">Save token</button>
+    </p>
+    <p class="auth-error" id="auth-error" hidden></p>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header id="topbar">
+    <!-- Left: hamburger in floating circle -->
+    <button id="drawer-toggle" class="topbar-ham" aria-label="Sessions">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+      </svg>
+    </button>
+    <!-- Centre: session name pill + model pill -->
+    <div class="topbar-centre">
+      <button id="session-title" aria-label="Rename conversation">New conversation</button>
+      <div class="model-pill">
+        <button id="usage-ring-btn" class="usage-meter usage-ring-mini" aria-label="View usage">
+          <svg viewBox="0 0 36 36" width="19" height="19" aria-hidden="true">
+            <circle cx="18" cy="18" r="14" fill="none" stroke="currentColor" stroke-opacity="0.25" stroke-width="4.5"/>
+            <circle class="ring-fill" cx="18" cy="18" r="14" fill="none" stroke="currentColor" stroke-width="4.5"
+                    pathLength="100" stroke-dasharray="0 100" stroke-linecap="round"
+                    transform="rotate(-90 18 18)"/>
+          </svg>
+        </button>
+        <span id="topbar-model-label">Claude</span>
+      </div>
+    </div>
+    <!-- Right: floating split button (pencil = new chat | chevron = options) -->
+    <div class="topbar-split">
+      <button id="new-session" aria-label="New chat">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </svg>
+      </button>
+      <div class="topbar-divider"></div>
+      <button id="chat-actions" aria-label="Chat actions" aria-haspopup="menu">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <aside id="drawer" hidden>
+    <div class="drawer-head">
+      <div class="drawer-search">
+        <input id="drawer-search" type="search" inputmode="search"
+               autocomplete="off" autocorrect="off" autocapitalize="off"
+               spellcheck="false" placeholder="Search conversations…">
+        <button id="drawer-search-clear" hidden aria-label="Clear search">&times;</button>
+      </div>
+      <button id="drawer-close" class="drawer-return" aria-label="Return to conversation" title="Return to conversation">
+        <img src="static/logo.png" width="30" height="30" alt="Messuage HQ" style="border-radius:6px;display:block;">
+      </button>
+    </div>
+    <div id="drawer-body"></div>
+    <div class="drawer-foot">
+      <div class="split-btn">
+        <button id="new-session-drawer" class="new-chat-btn split-main" aria-label="New chat">New Chat</button>
+        <button id="new-session-more" class="split-caret" aria-label="More create options" aria-haspopup="menu">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+      </div>
+      <button id="settings-toggle" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <div id="action-menu" hidden></div>
+
+  <aside id="warn-modal" hidden>
+    <div class="modal-card">
+      <header class="modal-head">
+        <span id="warn-title">Are you sure?</span>
+      </header>
+      <div class="modal-body">
+        <p class="consent-warning" id="warn-body"></p>
+        <div class="consent-actions">
+          <button id="warn-cancel">Cancel</button>
+          <button id="warn-accept" class="danger">I understand, turn off</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="ha-mcp-consent" hidden>
+    <div class="modal-card">
+      <header class="modal-head">
+        <span>Grant Home Assistant access?</span>
+      </header>
+      <div class="modal-body">
+        <p class="setting-help">
+          Enabling this lets Claude read from and control your Home Assistant
+          instance. With your token, Claude can:
+        </p>
+        <ul class="consent-list">
+          <li>Read every entity's state (lights, locks, climate, cameras, sensors, etc.)</li>
+          <li>Call any HA service — turn devices on/off, lock/unlock doors, change scenes, run scripts, fire automations</li>
+          <li>Read logbook, search entities, evaluate templates</li>
+          <li>Create, modify, and delete automations, scripts, dashboards, and helpers</li>
+          <li>Trigger Home Assistant backups</li>
+        </ul>
+        <p class="setting-help">
+          Scope is whatever your long-lived token can do in HA — admin tokens
+          can do everything. Built-in safety hooks still apply on top: secrets
+          and auth files are off-limits entirely, the installed-apps folder
+          (<code>/addons</code>) is read-only, and destructive shell commands
+          (rm -rf, force pushes, mkfs, etc.) are blocked.
+        </p>
+        <p class="setting-help">
+          You can revoke access at any time from <em>HA → Profile → Security</em>,
+          or just turn this toggle off.
+        </p>
+        <p class="consent-warning">
+          ⚠ Make sure your Home Assistant instance is backed up before enabling.
+          Claude is an AI and can make mistakes — automations, scripts, and
+          dashboards can be modified or deleted, and there's no undo.
+        </p>
+        <div class="consent-actions">
+          <button id="ha-mcp-consent-cancel">Cancel</button>
+          <button id="ha-mcp-consent-allow" class="primary">Allow access</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="settings" hidden>
+    <div class="modal-card">
+      <header class="modal-head">
+        <span>Settings</span>
+        <button id="settings-close" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body">
+        <label class="field-row">
+          <span>AI provider</span>
+          <select id="provider-select">
+            <option value="claude">Claude (Pro / Max)</option>
+            <option value="gemini">Gemini (API key)</option>
+            <option value="openai">OpenAI (API key)</option>
+          </select>
+        </label>
+        <p class="setting-help">
+          The AI that powers all new chats. Claude uses your Pro/Max subscription.
+          Gemini and OpenAI require an API key below. Start a new chat after saving.
+        </p>
+        <div id="gemini-key-section" hidden>
+          <label class="field-row">
+            <span>Gemini API key</span>
+            <input type="password" id="gemini-api-key" placeholder="Paste key to set or replace" autocomplete="off">
+          </label>
+          <p class="setting-help" id="gemini-key-status"></p>
+          <p class="setting-help">
+            Get a free key from <strong>aistudio.google.com</strong> (1,500 req/day, no payment needed).
+          </p>
+        </div>
+        <div id="openai-key-section" hidden>
+          <label class="field-row">
+            <span>OpenAI API key</span>
+            <input type="password" id="openai-api-key" placeholder="Paste key to set or replace" autocomplete="off">
+          </label>
+          <p class="setting-help" id="openai-key-status"></p>
+          <p class="setting-help">
+            Get a key from <strong>platform.openai.com</strong>. Pay-per-use; no free tier.
+          </p>
+        </div>
+        <label class="field-row">
+          <span>Theme</span>
+          <select id="theme-select">
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="system">Match system</option>
+          </select>
+        </label>
+        <p class="setting-help">
+          Applies immediately and persists in this browser. Each device chooses
+          its own theme.
+        </p>
+        <label class="toggle-row">
+          <span>Ask before running Bash</span>
+          <input type="checkbox" id="ask-bash">
+        </label>
+        <p class="setting-help">
+          On by default. Claude pauses before running shell commands so you can
+          approve or reject each one. Destructive patterns (rm -rf, mkfs, force
+          pushes, etc.) are still blocked outright either way.
+        </p>
+        <label class="toggle-row">
+          <span>Ask before fetching web pages</span>
+          <input type="checkbox" id="ask-webfetch">
+        </label>
+        <p class="setting-help">
+          On by default. Claude pauses before calling <code>WebFetch</code> on a
+          URL. Pick "Allow this domain" once and the same site won't ask again.
+        </p>
+        <div id="webfetch-allowlist" class="allowlist" hidden>
+          <div class="allowlist-head">Allowed domains</div>
+          <ul id="webfetch-allowlist-items"></ul>
+        </div>
+        <details class="safe-bash">
+          <summary>Auto-allow specific Bash commands</summary>
+          <p class="setting-help">
+            Tick the commands you trust Claude to run without asking. Only the
+            bare command counts — anything with a pipe (<code>|</code>),
+            redirect (<code>&gt;</code> <code>&lt;</code>), chain
+            (<code>&amp;&amp;</code> <code>;</code>), backtick, or
+            <code>$(...)</code> still pops up a prompt.
+          </p>
+          <div class="bulk-toggle">
+            <button type="button" id="safe-bash-all">Select all</button>
+            <button type="button" id="safe-bash-none">Deselect all</button>
+          </div>
+          <ul id="safe-bash-list" class="safe-bash-list"></ul>
+        </details>
+        <label class="toggle-row">
+          <span>Home Assistant integration</span>
+          <input type="checkbox" id="ha-mcp-enabled">
+        </label>
+        <p class="setting-help">
+          Let Claude read and control your Home Assistant. Uses the
+          <a href="https://pypi.org/project/ha-mcp/" target="_blank" rel="noopener">ha-mcp</a>
+          server. Tools run with your token's permissions — write hooks still
+          apply, so app code stays read-only.
+        </p>
+        <div id="ha-mcp-fields" hidden>
+          <details class="how-to" open>
+            <summary>How to set up</summary>
+            <ol>
+              <li>In Home Assistant, open <em>Profile → Security → Long-Lived Access Tokens</em>.</li>
+              <li>Click <em>Create Token</em>, name it (e.g. <code>Claude Messages</code>), copy the token.</li>
+              <li>Paste your HA URL (e.g. <code>http://homeassistant.local:8123</code>) and the token below.</li>
+              <li>Save and start a new chat — existing chats keep their old setting until restarted.</li>
+            </ol>
+          </details>
+          <label class="field-row">
+            <span>Home Assistant URL</span>
+            <input type="url" id="ha-url" placeholder="http://homeassistant.local:8123" autocomplete="off">
+          </label>
+          <label class="field-row">
+            <span>Long-lived access token</span>
+            <input type="password" id="ha-token" placeholder="Paste token to set or replace" autocomplete="off">
+          </label>
+          <p class="setting-help" id="ha-token-status"></p>
+          <details class="notify-devices">
+            <summary>Notify a device when a turn finishes</summary>
+            <p class="setting-help">
+              Picks from the <code>notify.mobile_app_*</code> services your HA
+              already knows about. Notifications only fire when the chat tab is
+              <em>in the background</em>; if you're looking at it, the reply
+              itself is the notification. Default: no devices.
+            </p>
+            <ul id="notify-devices-list" class="safe-bash-list"></ul>
+            <p id="notify-devices-status" class="setting-help" hidden></p>
+          </details>
+        </div>
+        <details class="destructive-ops">
+          <summary>Destructive operation protection</summary>
+          <p class="setting-help">
+            When Claude targets a critical integration, it must type the integration
+            name to confirm. Other destructive service calls require two taps.
+          </p>
+          <div class="destructive-threshold-row">
+            <span>Type-to-confirm when</span>
+            <input type="number" id="destructive-threshold" min="1" max="9999" value="25">
+            <span>or more entities are affected</span>
+          </div>
+          <p class="setting-help">Default: 25. Set to 1 to always require it for any entity deletion.</p>
+          <div class="setting-help" style="margin-top:10px;font-weight:600;">Protected integration types</div>
+          <p class="setting-help">Always require type-to-confirm when removing these integrations.</p>
+          <ul id="protected-integ-list" class="protected-integ-list"></ul>
+          <div class="protected-custom-row">
+            <input type="text" id="protected-custom-input" placeholder="e.g. my_integration" autocomplete="off" spellcheck="false">
+            <button id="protected-custom-add" type="button">Add</button>
+          </div>
+          <p id="protected-custom-status" class="setting-help" hidden></p>
+        </details>
+        <button id="settings-save" class="primary">Save settings</button>
+        <p class="setting-status" id="settings-status" hidden></p>
+        <button id="security-policy-open" class="link-button" type="button">View the app's built-in security policy</button>
+        <button id="audit-log-open" class="link-button" type="button">View audit log</button>
+        <div class="log-mgmt">
+          <div class="log-mgmt-head">Audit log</div>
+          <p class="setting-help" id="log-info-text">Loading…</p>
+          <label class="field-row">
+            <span>Keep logs for</span>
+            <select id="log-retention-days">
+              <option value="7">7 days</option>
+              <option value="30">30 days</option>
+              <option value="90">90 days</option>
+              <option value="0">Forever</option>
+            </select>
+          </label>
+          <p class="setting-help">Entries older than this are removed when you save settings or when the addon restarts.</p>
+        </div>
+        <hr class="settings-divider">
+        <div class="danger-zone">
+          <div class="danger-zone-head">Danger zone</div>
+          <button id="delete-all-data" class="danger" type="button">Delete all chats and projects</button>
+          <p class="setting-help">
+            Wipes every chat, project, and the CLI's per-session transcripts. Saved
+            settings (Bash/WebFetch toggles, HA token, allowlist) are kept.
+          </p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="security-modal" hidden>
+    <div class="modal-card">
+      <header class="modal-head">
+        <span>Built-in security policy</span>
+        <button id="security-close" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body">
+        <p class="consent-warning">
+          These are the built-in security controls regardless of what has been
+          toggled on or off. They are hard-coded into the app, but AI can make
+          mistakes — always keep your own backups of your Home Assistant config.
+        </p>
+
+        <h4 class="policy-heading">Files Claude can never read or change</h4>
+        <ul class="consent-list">
+          <li><code>/config/secrets.yaml</code></li>
+          <li>Home Assistant auth and onboarding storage (<code>.storage/auth*</code>, <code>.storage/onboarding*</code>)</li>
+          <li>Anything matching <code>*token*</code>, <code>*password*</code>, <code>*credential*</code>, <code>.env*</code></li>
+          <li>The Claude CLI's auth file (<code>.claude.json</code>) — Claude can't see its own credentials</li>
+        </ul>
+
+        <h4 class="policy-heading">Files auto-backed-up before edit</h4>
+        <ul class="consent-list">
+          <li><code>configuration.yaml</code>, <code>automations.yaml</code>, <code>scripts.yaml</code>, <code>scenes.yaml</code></li>
+          <li><code>groups.yaml</code>, <code>customize.yaml</code>, <code>ui-lovelace.yaml</code></li>
+          <li>Lovelace storage files (<code>.storage/lovelace*</code>)</li>
+        </ul>
+        <p class="setting-help">Before any edit, the app snapshots a copy to <code>&lt;file&gt;.bak.&lt;timestamp&gt;</code>. Note: deletion via plain <code>rm</code> isn't path-blocked — it goes through the Bash permission flow.</p>
+
+        <h4 class="policy-heading">Commands Claude can never run</h4>
+        <ul class="consent-list">
+          <li><code>rm -rf</code> in any form</li>
+          <li><code>git push --force</code>, <code>git reset --hard</code>, <code>git clean -f</code></li>
+          <li><code>ha core restart/stop</code>, <code>ha host reboot/shutdown</code></li>
+          <li><code>dd if=…</code>, <code>mkfs.*</code>, <code>wipefs</code></li>
+          <li>Anything invoking <code>sudo</code> or <code>su -</code></li>
+          <li>Pipe-to-shell (<code>curl … | sh</code>, <code>wget … | sh</code>)</li>
+        </ul>
+        <p class="setting-help">
+          These are blocked outright — no approval can override them. Claude has to take a different path.
+        </p>
+
+        <h4 class="policy-heading">Network &amp; privacy</h4>
+        <ul class="consent-list">
+          <li>WebFetch prompts for confirmation per domain (when the setting is on); outbound HTTP is not otherwise firewalled</li>
+          <li>No telemetry, no analytics, ever</li>
+          <li>Conversation history stays on this Home Assistant host</li>
+          <li>Images you attach are sent to Anthropic as part of the message and not pushed anywhere else</li>
+        </ul>
+
+        <h4 class="policy-heading">Audit log</h4>
+        <p class="setting-help">
+          Every tool call (Read, Edit, Write, Bash, WebFetch, etc.) — allowed and blocked — is appended
+          to <code>/config/messuage-hq-audit.log</code> with timestamp,
+          tool name, arguments, and outcome. Append-only from the app; you can review or rotate it any time.
+        </p>
+
+        <h4 class="policy-heading">What this does NOT cover</h4>
+        <ul class="consent-list">
+          <li>A destructive prompt you manually approve anyway</li>
+          <li>Plain <code>rm</code> of a protected file (only <code>rm -rf</code> is auto-blocked; recovery via the <code>.bak.*</code> snapshot)</li>
+          <li>Outbound HTTP to arbitrary domains if you've turned off WebFetch confirmation</li>
+          <li>Anthropic's handling of your data — see their privacy policy</li>
+          <li>Physical access to the HAOS host</li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="audit-modal" hidden>
+    <div class="modal-card">
+      <header class="modal-head">
+        <span>Audit Log</span>
+        <button id="audit-close" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body">
+        <div class="audit-filter-bar" role="group" aria-label="Time range">
+          <button class="audit-filter-btn audit-filter-active" data-since="86400">24h</button>
+          <button class="audit-filter-btn" data-since="604800">7 days</button>
+          <button class="audit-filter-btn" data-since="2592000">30 days</button>
+          <button class="audit-filter-btn" data-since="0">All time</button>
+        </div>
+        <div class="audit-stats" id="audit-stats"></div>
+        <details class="audit-section" open>
+          <summary>Files accessed by Claude</summary>
+          <ul id="audit-files-list" class="audit-list"></ul>
+        </details>
+        <details class="audit-section" open>
+          <summary>Attachments you shared</summary>
+          <ul id="audit-uploads-list" class="audit-list"></ul>
+        </details>
+        <details class="audit-section" open>
+          <summary>Bash commands</summary>
+          <ul id="audit-bash-list" class="audit-list"></ul>
+        </details>
+        <div class="audit-log-section">
+          <div class="audit-log-head">
+            <span>Activity log</span>
+            <input type="search" id="audit-search" placeholder="Search…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <ul id="audit-entries-list" class="audit-log-entries"></ul>
+          <p id="audit-entries-status" class="setting-help" hidden></p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="blocked-modal" hidden>
+    <div class="modal-card">
+      <header class="modal-head">
+        <span id="blocked-title">Blocked actions</span>
+        <button id="blocked-close" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body">
+        <p class="setting-help" id="blocked-desc"></p>
+        <ul id="blocked-list" class="audit-list"></ul>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="plan-view-modal" hidden>
+    <div class="modal-card">
+      <header class="modal-head">
+        <span id="plan-view-title">Saved Plan</span>
+        <button id="plan-view-close" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body">
+        <p class="setting-help">
+          This plan was saved from a previous conversation. Loading it opens a new
+          chat in plan mode — Claude will review it with you and ask what you'd like to do.
+        </p>
+        <div id="plan-view-content" class="plan-view-content"></div>
+        <button id="plan-view-load" class="primary">Load into new chat</button>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="plan-name-modal" hidden>
+    <div class="modal-card">
+      <header class="modal-head">
+        <span>Save plan for later</span>
+        <button id="plan-name-close" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body">
+        <p class="setting-help">Give this plan a name so you can find it later.</p>
+        <label class="field-row">
+          <span>Plan name</span>
+          <input type="text" id="plan-name-input" placeholder="e.g. Refactor auth module" autocomplete="off">
+        </label>
+        <button id="plan-name-save" class="primary">Save</button>
+        <p class="setting-status" id="plan-name-status" hidden></p>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="rename-modal" hidden>
+    <div class="modal-card">
+      <header class="modal-head">
+        <span>Rename conversation</span>
+        <button id="rename-close" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body">
+        <label class="field-row">
+          <span>Chat name</span>
+          <input type="text" id="rename-input" placeholder="Conversation name" autocomplete="off" maxlength="50">
+          <span id="rename-count" class="char-count" aria-live="polite">0/50 characters</span>
+        </label>
+        <button id="rename-save" class="primary">Save</button>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="project-notes-modal" hidden>
+    <div class="modal-card">
+      <header class="modal-head">
+        <span id="project-notes-title">Project instructions</span>
+        <button id="project-notes-close" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body">
+        <p class="setting-help">
+          Markdown appended to Claude's system prompt for every chat in this project.
+          File lives at <code id="project-notes-path">/config/claude-project-notes/…</code>
+          so you can also edit it directly.
+        </p>
+        <textarea id="project-notes-text" rows="14" placeholder="What should Claude know about this project? Goals, constraints, conventions, file paths…"></textarea>
+        <button id="project-notes-save" class="primary">Save</button>
+        <p class="setting-status" id="project-notes-status" hidden></p>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="cost-modal" hidden>
+    <div class="modal-card">
+      <header class="modal-head">
+        <span>Usage &amp; Model</span>
+        <button id="cost-close" aria-label="Close">&times;</button>
+      </header>
+      <div class="modal-body">
+        <div class="usage-block">
+          <div class="usage-head"><span>Current session</span><span id="usage-5h-pct">—</span></div>
+          <div class="usage-bar"><div id="usage-5h-bar"></div></div>
+          <div class="usage-sub" id="usage-5h-reset">Resets —</div>
+        </div>
+        <div class="usage-block">
+          <div class="usage-head"><span>This week</span><span id="usage-7d-pct">—</span></div>
+          <div class="usage-bar"><div id="usage-7d-bar"></div></div>
+          <div class="usage-sub" id="usage-7d-reset">Resets —</div>
+        </div>
+        <div class="usage-block">
+          <div class="usage-head"><span>Chat context</span><span id="usage-ctx-pct">—</span></div>
+          <div class="usage-bar"><div id="usage-ctx-bar"></div></div>
+          <div class="usage-sub" id="usage-ctx-sub">No messages yet</div>
+        </div>
+        <p class="setting-help" id="usage-note">Pulled live from Anthropic. Each check uses a few tokens.</p>
+        <div class="usage-section-head">Model</div>
+        <div class="cost-model-picks">
+          <button class="cost-model-pick" data-model="">Auto</button>
+          <button class="cost-model-pick" data-model="claude-opus-4-8">Opus 4.8</button>
+          <button class="cost-model-pick" data-model="claude-sonnet-4-6">Sonnet 4.6</button>
+          <button class="cost-model-pick" data-model="claude-haiku-4-5-20251001">Haiku 4.5</button>
+        </div>
+        <div class="usage-section-head">Effort</div>
+        <div class="cost-effort-picks">
+          <button class="cost-effort-pick" data-effort="">Default</button>
+          <button class="cost-effort-pick" data-effort="low">Low</button>
+          <button class="cost-effort-pick" data-effort="medium">Medium</button>
+          <button class="cost-effort-pick" data-effort="high">High</button>
+          <button class="cost-effort-pick" data-effort="xhigh">X-High</button>
+          <button class="cost-effort-pick" data-effort="max">Max</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="ha-banner" class="ha-banner" hidden role="status" aria-live="polite">
+    <span class="ha-banner-text"></span>
+    <button type="button" class="ha-banner-cta">Open settings</button>
+  </div>
+  <div id="usage-banner" class="ha-banner usage-banner" hidden role="status" aria-live="polite">
+    <span class="ha-banner-text"></span>
+    <button type="button" class="ha-banner-cta">View usage</button>
+  </div>
+
+  <main id="thread" tabindex="-1"></main>
+
+  <div id="typing-indicator" hidden>
+    <div class="typing-bubble">
+      <span class="typing-dot"></span>
+      <span class="typing-dot"></span>
+      <span class="typing-dot"></span>
+    </div>
+    <div class="typing-caption" id="typing-caption"></div>
+  </div>
+
+  <footer id="composer">
+    <div id="attachments"></div>
+    <div class="composer-row">
+      <button id="composer-plus" type="button" aria-label="More options" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+      <input type="file" id="file-input" accept="image/*" hidden multiple>
+      <textarea id="input" rows="1" placeholder="Message Claude…"></textarea>
+      <button id="stop" hidden aria-label="Stop">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/></svg>
+      </button>
+      <button id="send" aria-label="Send">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="18" x2="12" y2="6"></line>
+          <polyline points="7 11 12 6 17 11"></polyline>
+        </svg>
+      </button>
+    </div>
+    <div id="composer-panel" hidden role="group" aria-label="More options" data-view="main">
+      <div class="cp-view cp-view-main">
+        <button class="cp-option" id="cp-photos" type="button">
+          <span class="cp-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+          </span>
+          <span class="cp-label">Photos &amp; Files</span>
+        </button>
+        <button class="cp-option" id="cp-plan" type="button" data-mode="default">
+          <span class="cp-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3 8-8"></path>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+          </span>
+          <span class="cp-label">Plan mode</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+</div>
+<script type="module" src="static/app.js"></script>
+</body>
+</html>
