@@ -1,5 +1,7 @@
 # Messuage HQ
 
+> *Messuage* (pronounced like *message*) is Middle English for a dwelling house and its grounds. The name is deliberate: a messaging app for your house.
+
 A graphical AI chat interface for Home Assistant. Talk to Claude, Gemini, or OpenAI from your phone with a proper messaging UI — right inside the HA companion app.
 
 > ⚠️ **Migrating from Claude Code Messages?** This is a new addon — you must **uninstall Claude Code Messages and install Messuage HQ** from the store. It cannot be delivered as an automatic update. Your conversations are safe. See [MIGRATION.md](MIGRATION.md) for the full step-by-step guide.

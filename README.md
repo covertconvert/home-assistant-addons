@@ -2,6 +2,8 @@
 
 ## Messuage HQ
 
+> *Messuage* (pronounced like *message*) is Middle English for a dwelling house and its grounds. The name is deliberate: a messaging app for your house.
+
 <img src="messuage_hq/logo.png" align="right" width="160" alt="Messuage HQ logo">
 
 **A graphical AI chat interface for Home Assistant — Claude, Gemini, and OpenAI support.**
